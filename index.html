@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aero vs Ozone — Arena Mobile Pro</title>
+
+<style>
+  :root{
+    --bg-dark:#020612;
+    --aero:#00d3ff;
+    --ozone:#f1c46b;
+    --muted:rgba(255,255,255,0.55);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    display:flex;align-items:center;justify-content:center;
+    font-family:Inter,system-ui,sans-serif;
+    background:
+      radial-gradient(600px 400px at 12% 12%, rgba(0,211,255,0.06), transparent),
+      radial-gradient(500px 300px at 88% 82%, rgba(241,196,107,0.04), transparent),
+      linear-gradient(180deg,var(--bg-dark),#000);
+    color:white;padding:18px;overflow:hidden;
+  }
+
+  .wrap{width:1180px;max-width:96vw;display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start}
+  .panel{background:rgba(255,255,255,0.02);border-radius:16px;padding:16px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 12px 40px rgba(0,0,0,0.6)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,var(--aero), #000 70%);display:flex;align-items:center;justify-content:center}
+  .title{font-weight:800;font-size:20px}
+  .subtitle{font-size:13px;color:var(--muted)}
+
+  .controls{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  label{display:block;font-size:13px;margin-bottom:6px;color:var(--muted)}
+  select,input[type=radio],input[type=text]{padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.03);color:inherit}
+  .btn{padding:10px 14px;border-radius:12px;border:none;cursor:pointer;font-weight:800}
+  .btn.primary{background:linear-gradient(90deg,var(--aero),#0066ff);box-shadow:0 8px 30px rgba(0,211,255,0.08)}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+
+  .score{display:flex;gap:12px;align-items:center;margin-top:12px}
+  .pill{background:rgba(255,255,255,0.03);padding:10px;border-radius:12px;min-width:80px;text-align:center}
+
+  .arena{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .board{width:560px;height:560px;max-width:92vw;max-height:92vw;border-radius:12px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:18px;padding:18px;position:relative;background:rgba(0,0,0,0.15);}
+  .cell{background:rgba(255,255,255,0.02);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:transform .16s ease, box-shadow .16s}
+  .cell:hover{transform:translateY(-6px);box-shadow:0 20px 40px rgba(0,0,0,0.7)}
+  .mark-img{width:82%;height:82%;object-fit:contain;display:block}
+  .mark-img.aero-glow{filter:drop-shadow(0 0 20px rgba(0,211,255,0.75))}
+  .mark-img.ozone-glow{filter:drop-shadow(0 0 20px rgba(241,196,107,0.75))}
+  .place-anim{animation:pop 320ms cubic-bezier(.2,.9,.3,1) forwards}
+  @keyframes pop{0%{transform:scale(.2) rotate(-20deg);opacity:0}60%{transform:scale(1.06) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+
+  .win-line{position:absolute;height:6px;width:0;background:var(--aero);border-radius:4px;top:0;left:0;transform-origin:left center;opacity:0;transition:opacity .3s ease}
+  @keyframes winPulse{0%,100%{opacity:.9}50%{opacity:.5}}
+  .win-show{animation:winPulse 1s infinite alternate;opacity:1!important}
+
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}.board{width:92vw;height:92vw}}
+</style>
+</head>
+<body>
+
+<!-- Splash -->
+<div id="splash" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#000;z-index:1000;">
+  <h1 style="font-size:48px;background:linear-gradient(90deg,#00d3ff,#f1c46b);-webkit-background-clip:text;color:transparent;">Aero vs Ozone</h1>
+  <p style="color:#aaa;">Arena Mobile Pro</p>
+  <div class="controls">
+    <button class="btn primary" id="startBtn">Start Game (Sound)</button>
+    <button class="btn ghost" id="startNoSound">Start Game (No Sound)</button>
+  </div>
+</div>
+
+<div class="wrap" id="app">
+  <div class="panel">
+    <div class="brand">
+      <div class="logo"><img src="aero.png" style="width:42px;height:42px"/></div>
+      <div>
+        <div class="title">Aero vs Ozone</div>
+        <div class="subtitle">Neon Duel</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label>Your name</label><input type="text" id="playerName" placeholder="Player" />
+      <label>Mode</label><select id="mode"><option value="pvai">Player vs AI</option><option value="pvp">2 Player</option></select>
+      <label>AI Difficulty</label><select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="expert">Expert</option></select>
+      <label>Play as</label>
+      <div><label><input type="radio" name="player" value="aero" checked/> Aero</label> <label><input type="radio" name="player" value="ozone"/> Ozone</label></div>
+      <div class="score">
+        <div class="pill">Aero<br/><strong id="scoreA">0</strong></div>
+        <div class="pill">Draws<br/><strong id="scoreD">0</strong></div>
+        <div class="pill">Ozone<br/><strong id="scoreO">0</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel arena">
+    <div id="status" style="font-weight:700;">Waiting...</div>
+    <div class="board" id="board">
+      <div class="cell" data-index="0"></div><div class="cell" data-index="1"></div><div class="cell" data-index="2"></div>
+      <div class="cell" data-index="3"></div><div class="cell" data-index="4"></div><div class="cell" data-index="5"></div>
+      <div class="cell" data-index="6"></div><div class="cell" data-index="7"></div><div class="cell" data-index="8"></div>
+      <div id="winLine" class="win-line"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+      <button id="restartBtn" class="btn ghost">Restart</button>
+      <label style="font-size:13px;color:#888;">Volume</label>
+      <input type="range" id="volume" min="0" max="1" step="0.05" value="0.7" />
+    </div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const splash=$('#splash'),startBtn=$('#startBtn'),startNoSound=$('#startNoSound');
+const board=$('#board'),cells=$$('.cell'),statusEl=$('#status');
+const restartBtn=$('#restartBtn'),scoreA=$('#scoreA'),scoreO=$('#scoreO'),scoreD=$('#scoreD'),volumeSlider=$('#volume');
+const winLine=$('#winLine');
+let boardArr=Array(9).fill(null),currentPlayer='aero',playerSide='aero',mode='pvai',difficulty='normal';
+let gameActive=false,withSound=true,scores={aero:0,ozone:0,draw:0},duelPlayed=false;
+
+/* === SOUND SETUP === */
+const sounds={
+  aeroMove:new Audio('aero_move.mp3'),
+  ozoneMove:new Audio('ozone_move.mp3'),
+  win:new Audio('win.mp3')
+};
+Object.values(sounds).forEach(a=>a.volume=0.7);
+volumeSlider.oninput=e=>{const v=parseFloat(e.target.value);Object.values(sounds).forEach(a=>a.volume=v);};
+function playMoveSound(p){if(!withSound)return;const s=p==='aero'?sounds.aeroMove:sounds.ozoneMove;s.currentTime=0;s.play().catch(()=>{});}
+function playWinSound(){if(withSound){sounds.win.currentTime=0;sounds.win.play().catch(()=>{});}}
+
+/* === START === */
+startBtn.onclick=()=>{withSound=true;startGame();};
+startNoSound.onclick=()=>{withSound=false;startGame();};
+function startGame(){
+  splash.style.display='none';
+  if(!duelPlayed){showDuelIntro();duelPlayed=true;}else{resetBoard();}
+}
+
+/* === DUEL INTRO === */
+function showDuelIntro(){
+  const duel=document.createElement('div');
+  duel.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.9);display:flex;align-items:center;justify-content:center;z-index:2000;transition:opacity 1s;';
+  duel.innerHTML=`
+    <div style="display:flex;gap:60px;align-items:center;justify-content:center;">
+      <img src="aero.png" style="width:120px;height:120px;filter:drop-shadow(0 0 30px #00d3ff);animation:slideLeft 1s ease forwards">
+      <span style="font-size:48px;font-weight:900;">VS</span>
+      <img src="ozone.png" style="width:120px;height:120px;filter:drop-shadow(0 0 30px #f1c46b);animation:slideRight 1s ease forwards">
+    </div>`;
+  const style=document.createElement('style');
+  style.textContent=`@keyframes slideLeft{0%{transform:translateX(-400px);opacity:0}100%{transform:translateX(0);opacity:1}}
+  @keyframes slideRight{0%{transform:translateX(400px);opacity:0}100%{transform:translateX(0);opacity:1}}`;
+  document.head.appendChild(style);
+  document.body.appendChild(duel);
+  setTimeout(()=>{duel.style.opacity='0';duel.style.pointerEvents='none';setTimeout(()=>duel.remove(),1000);resetBoard();},2500);
+}
+
+/* === GAME LOGIC === */
+cells.forEach((c,i)=>c.onclick=()=>{if(!gameActive||boardArr[i])return;makeMove(i,currentPlayer);if(mode==='pvai'&&gameActive&&currentPlayer!==playerSide)setTimeout(aiMove,500);});
+
+function makeMove(i,p){
+  if(boardArr[i]||!gameActive)return;
+  boardArr[i]=p;
+  const img=document.createElement('img');
+  img.src=p==='aero'?'aero.png':'ozone.png';
+  img.className='mark-img '+(p==='aero'?'aero-glow':'ozone-glow')+' place-anim';
+  cells[i].appendChild(img);
+  playMoveSound(p);
+  const win=checkWin();
+  if(win){endGame(p,win);}else if(boardArr.every(x=>x)){endGame('draw');}
+  else{currentPlayer=p==='aero'?'ozone':'aero';statusEl.textContent=currentPlayer.toUpperCase()+"'s turn";}
+}
+
+function checkWin(){
+  const w=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  return w.find(l=>{const[a,b,c]=l;return boardArr[a]&&boardArr[a]===boardArr[b]&&boardArr[a]===boardArr[c];});
+}
+
+function endGame(winner,line){
+  gameActive=false;
+  drawWinLine(line,winner);
+  if(winner==='draw'){scores.draw++;scoreD.textContent=scores.draw;statusEl.textContent='Draw!';}
+  else{scores[winner]++;(winner==='aero'?scoreA:scoreO).textContent=scores[winner];statusEl.textContent=winner.toUpperCase()+' wins!';playWinSound();}
+}
+
+/* === WIN LINE === */
+function drawWinLine(line,player){
+  if(!line)return;
+  const [a,b,c]=line;
+  const rectA=cells[a].getBoundingClientRect(),rectC=cells[c].getBoundingClientRect(),rectB=cells[b].getBoundingClientRect(),rectBoard=board.getBoundingClientRect();
+  const x1=(rectA.left+rectA.right)/2-rectBoard.left;
+  const y1=(rectA.top+rectA.bottom)/2-rectBoard.top;
+  const x2=(rectC.left+rectC.right)/2-rectBoard.left;
+  const y2=(rectC.top+rectC.bottom)/2-rectBoard.top;
+  const length=Math.hypot(x2-x1,y2-y1);
+  const angle=Math.atan2(y2-y1,x2-x1)*(180/Math.PI);
+  winLine.style.background=player==='aero'?'#00d3ff':'#f1c46b';
+  winLine.style.width=length+'px';
+  winLine.style.transform=`translate(${x1}px,${y1}px) rotate(${angle}deg)`;
+  winLine.classList.add('win-show');
+}
+
+function aiMove(){
+  const empty=boardArr.map((v,i)=>v?null:i).filter(v=>v!==null);
+  if(empty.length===0)return;
+  const r=empty[Math.floor(Math.random()*empty.length)];
+  makeMove(r,currentPlayer);
+}
+
+function resetBoard(){
+  boardArr.fill(null);
+  cells.forEach(c=>c.innerHTML='');
+  winLine.classList.remove('win-show');
+  winLine.style.width='0';
+  currentPlayer='aero';
+  statusEl.textContent="AERO's turn";
+  gameActive=true;
+}
+
+restartBtn.onclick=resetBoard;
+</script>
+</body>
+</html>
